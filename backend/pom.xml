@@ -16,6 +16,7 @@
 	<properties>
 		<java.version>25</java.version>
 		<maven.compiler.proc>full</maven.compiler.proc>
+		<postgresql.version>42.7.12</postgresql.version>
 	</properties>
 	<dependencies>
 		<dependency>
