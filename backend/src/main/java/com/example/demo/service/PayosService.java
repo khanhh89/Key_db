@@ -28,18 +28,15 @@ public class PayosService {
     private final BankConfigRepository bankConfigRepository;
     private final OrderRepository orderRepository;
     private final LicenseKeyRepository licenseKeyRepository;
-    private final EmailService emailService;
     private final RestTemplate restTemplate = new RestTemplate();
 
     @Autowired
     public PayosService(BankConfigRepository bankConfigRepository,
                         OrderRepository orderRepository,
-                        LicenseKeyRepository licenseKeyRepository,
-                        EmailService emailService) {
+                        LicenseKeyRepository licenseKeyRepository) {
         this.bankConfigRepository = bankConfigRepository;
         this.orderRepository = orderRepository;
         this.licenseKeyRepository = licenseKeyRepository;
-        this.emailService = emailService;
     }
 
     public ResponseEntity<Map<String, Object>> createPaymentLink(Map<String, Object> req) {
