@@ -61,14 +61,13 @@ export async function createOrderInBackend(
   appId: string,
   appName: string,
   amount: number,
-  durationDays?: number,
-  customerEmail?: string
+  durationDays?: number
 ): Promise<OrderItem> {
   try {
     const res = await fetch(`${API_BASE_URL}/orders/create`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ appId, appName, amount, durationDays, customerEmail })
+      body: JSON.stringify({ appId, appName, amount, durationDays })
     });
     if (res.ok) {
       const data: OrderItem = await res.json();
@@ -86,7 +85,6 @@ export async function createOrderInBackend(
     appName,
     amount,
     durationDays,
-    customerEmail,
     paymentCode: randomCode,
     status: 'PENDING',
     createdAt: new Date().toISOString()
@@ -280,44 +278,4 @@ export async function clearAllOrdersFromBackend(): Promise<boolean> {
   return true;
 }
 
-// Update Order Customer Email
-export async function updateOrderEmailInBackend(orderId: string, email: string): Promise<OrderItem | null> {
-  try {
-    const res = await fetch(`${API_BASE_URL}/orders/${orderId}/email`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email })
-    });
-    if (res.ok) {
-      const data: OrderItem = await res.json();
-      saveLocalOrder(data);
-      return data;
-    }
-  } catch (err) {
-    console.warn('Update order email failed', err);
-  }
-  return null;
-}
-
-// Resend VIP Key Email to Customer
-export async function resendOrderEmailInBackend(
-  orderId: string,
-  email?: string
-): Promise<{ success: boolean; message: string; order?: OrderItem }> {
-  try {
-    const res = await fetch(`${API_BASE_URL}/orders/${orderId}/resend-email`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email })
-    });
-    const data = await res.json();
-    if (data.order) {
-      saveLocalOrder(data.order);
-    }
-    return data;
-  } catch (err) {
-    console.warn('Resend key email error', err);
-    return { success: false, message: 'Lỗi mạng hoặc không thể kết nối máy chủ gửi email.' };
-  }
-}
 

@@ -123,10 +123,6 @@ export interface OrderItem {
   paymentCode: string;
   status: 'PENDING' | 'PAID' | 'CANCELLED';
   deliveredKey?: string;
-  customerEmail?: string;
-  emailSent?: boolean;
-  emailSentAt?: string;
-  emailError?: string;
   createdAt?: string;
   paidAt?: string;
 }
@@ -161,14 +157,6 @@ export interface BankConfig {
   payosChecksumKey?: string;
   payosEnabled?: boolean;
   enableStaticQr?: boolean;
-  mailHost?: string;
-  mailPort?: number;
-  mailUsername?: string;
-  mailPassword?: string;
-  mailSenderName?: string;
-  mailEnabled?: boolean;
-  mailProvider?: 'SMTP' | 'RESEND' | 'BREVO';
-  mailApiKey?: string;
 }
 
 export interface CouponItem {

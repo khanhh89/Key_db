@@ -24,7 +24,6 @@ public class OrderService {
     private final LicenseKeyRepository licenseKeyRepository;
     private final BankConfigRepository bankConfigRepository;
     private final SystemLogService systemLogService;
-    private final EmailService emailService;
 
     @Value("${payos.client-id:}")
     private String clientId;
@@ -38,13 +37,11 @@ public class OrderService {
     public OrderService(OrderRepository orderRepository,
                         LicenseKeyRepository licenseKeyRepository,
                         BankConfigRepository bankConfigRepository,
-                        SystemLogService systemLogService,
-                        EmailService emailService) {
+                        SystemLogService systemLogService) {
         this.orderRepository = orderRepository;
         this.licenseKeyRepository = licenseKeyRepository;
         this.bankConfigRepository = bankConfigRepository;
         this.systemLogService = systemLogService;
-        this.emailService = emailService;
     }
 
     public List<OrderEntity> getAllOrders(String adminAuth) {
@@ -74,10 +71,6 @@ public class OrderService {
                 .paymentCode(original.getPaymentCode())
                 .status(original.getStatus())
                 .deliveredKey(null)
-                .customerEmail(original.getCustomerEmail())
-                .emailSent(original.getEmailSent())
-                .emailSentAt(original.getEmailSentAt())
-                .emailError(original.getEmailError())
                 .createdAt(original.getCreatedAt())
                 .paidAt(original.getPaidAt())
                 .build();
@@ -87,10 +80,6 @@ public class OrderService {
         String orderId = "ORD-" + (10000 + new Random().nextInt(90000));
         String paymentCode = "MK" + (10000 + new Random().nextInt(90000));
         double initialAmount = orderReq.getAmount() > 0 ? orderReq.getAmount() : 50000.0;
-        String cleanEmail = (orderReq.getCustomerEmail() != null && !orderReq.getCustomerEmail().isBlank())
-                ? orderReq.getCustomerEmail().trim().toLowerCase()
-                : null;
-
         OrderEntity newOrder = OrderEntity.builder()
                 .id(orderId)
                 .appId(orderReq.getAppId())
@@ -98,8 +87,6 @@ public class OrderService {
                 .amount(initialAmount)
                 .originalAmount(initialAmount)
                 .durationDays(orderReq.getDurationDays() != null ? orderReq.getDurationDays() : 30)
-                .customerEmail(cleanEmail)
-                .emailSent(false)
                 .paymentCode(paymentCode)
                 .status("PENDING")
                 .createdAt(LocalDateTime.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh")))
@@ -107,7 +94,7 @@ public class OrderService {
 
         OrderEntity savedOrder = orderRepository.save(newOrder);
 
-        systemLogService.log(request, "ORDER_CREATE", "Người dùng tạo đơn hàng [" + savedOrder.getId() + "] mua key [" + savedOrder.getAppName() + "] email [" + (cleanEmail != null ? cleanEmail : "None") + "] số tiền " + String.format("%,.0f", savedOrder.getAmount()) + "đ, mã nội dung [" + savedOrder.getPaymentCode() + "].");
+        systemLogService.log(request, "ORDER_CREATE", "Người dùng tạo đơn hàng [" + savedOrder.getId() + "] mua key [" + savedOrder.getAppName() + "] số tiền " + String.format("%,.0f", savedOrder.getAmount()) + "đ, mã nội dung [" + savedOrder.getPaymentCode() + "].");
 
         return savedOrder;
     }
@@ -321,27 +308,6 @@ public class OrderService {
 
     public void fulfillOrderKey(OrderEntity order) {
         fulfillOrderKeyStatic(order, licenseKeyRepository, orderRepository);
-    }
-
-    public ResponseEntity<?> updateOrderEmail(String id, String email) {
-        Optional<OrderEntity> orderOpt = findOrder(id);
-        if (orderOpt.isEmpty()) {
-            return ResponseEntity.notFound().build();
-        }
-        OrderEntity order = orderOpt.get();
-        if (email != null && !email.isBlank()) {
-            String cleanEmail = email.trim().toLowerCase();
-            order.setCustomerEmail(cleanEmail);
-            orderRepository.save(order);
-        }
-        return ResponseEntity.ok(order);
-    }
-
-    public ResponseEntity<?> resendOrderEmail(String id, String overrideEmail) {
-        return ResponseEntity.ok(Map.of(
-                "success", false,
-                "message", "Tính năng gửi email đã tắt. Mã Key VIP được hiển thị trực tiếp trên màn hình."
-        ));
     }
 
     public ResponseEntity<?> deleteOrder(String adminAuth, String id) {

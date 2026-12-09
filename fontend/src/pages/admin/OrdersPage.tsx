@@ -11,7 +11,6 @@ import {
 import { ConfirmModal } from '../../components/common/ConfirmModal';
 import { OrderPayosConfig } from '../../components/admin/orders/OrderPayosConfig';
 import { OrderBankConfig } from '../../components/admin/orders/OrderBankConfig';
-import { OrderMailConfig } from '../../components/admin/orders/OrderMailConfig';
 import { OrderList } from '../../components/admin/orders/OrderList';
 
 interface OrdersPageProps {
@@ -35,7 +34,7 @@ const POPULAR_BANKS = [
 
 export function OrdersPage({ lang, showToast }: OrdersPageProps) {
   const [orders, setOrders] = useState<OrderItem[]>([]);
-  const [activeTab, setActiveTab] = useState<'orders' | 'payos' | 'bank' | 'mail'>('orders');
+  const [activeTab, setActiveTab] = useState<'orders' | 'payos' | 'bank'>('orders');
   const [isSaving, setIsSaving] = useState(false);
 
   // Deletion states
@@ -53,16 +52,6 @@ export function OrdersPage({ lang, showToast }: OrdersPageProps) {
   const [payosEnabled, setPayosEnabled] = useState(false);
   const [enableStaticQr, setEnableStaticQr] = useState(true);
 
-  // Email Config States (SMTP vs Resend / Brevo HTTP API)
-  const [mailProvider, setMailProvider] = useState<'SMTP' | 'RESEND' | 'BREVO'>('RESEND');
-  const [mailApiKey, setMailApiKey] = useState('');
-  const [mailHost, setMailHost] = useState('smtp.gmail.com');
-  const [mailPort, setMailPort] = useState(587);
-  const [mailUsername, setMailUsername] = useState('');
-  const [mailPassword, setMailPassword] = useState('');
-  const [mailSenderName, setMailSenderName] = useState('MOD VIP STORE');
-  const [mailEnabled, setMailEnabled] = useState(true);
-
   const loadData = async () => {
     const fetchedOrders = await fetchAllOrdersFromBackend();
     setOrders(fetchedOrders);
@@ -76,14 +65,6 @@ export function OrdersPage({ lang, showToast }: OrdersPageProps) {
       setPayosChecksumKey(bank.payosChecksumKey || '');
       setPayosEnabled(bank.payosEnabled !== false);
       setEnableStaticQr(bank.enableStaticQr !== false);
-      if (bank.mailProvider) setMailProvider(bank.mailProvider as any);
-      if (bank.mailApiKey) setMailApiKey(bank.mailApiKey);
-      if (bank.mailHost) setMailHost(bank.mailHost);
-      if (bank.mailPort) setMailPort(bank.mailPort);
-      if (bank.mailUsername) setMailUsername(bank.mailUsername);
-      if (bank.mailPassword) setMailPassword(bank.mailPassword);
-      if (bank.mailSenderName) setMailSenderName(bank.mailSenderName);
-      if (bank.mailEnabled !== undefined) setMailEnabled(bank.mailEnabled);
     }
   };
 
@@ -126,15 +107,7 @@ export function OrdersPage({ lang, showToast }: OrdersPageProps) {
         payosApiKey,
         payosChecksumKey,
         payosEnabled,
-        enableStaticQr,
-        mailProvider,
-        mailApiKey,
-        mailHost,
-        mailPort,
-        mailUsername,
-        mailPassword,
-        mailSenderName,
-        mailEnabled
+        enableStaticQr
       });
       if (result) {
         setBankId(result.bankId || bankId);
@@ -145,16 +118,8 @@ export function OrdersPage({ lang, showToast }: OrdersPageProps) {
         setPayosChecksumKey(result.payosChecksumKey || payosChecksumKey);
         setPayosEnabled(result.payosEnabled !== false);
         setEnableStaticQr(result.enableStaticQr !== false);
-        if (result.mailProvider) setMailProvider(result.mailProvider as any);
-        if (result.mailApiKey) setMailApiKey(result.mailApiKey);
-        if (result.mailHost) setMailHost(result.mailHost);
-        if (result.mailPort) setMailPort(result.mailPort);
-        if (result.mailUsername) setMailUsername(result.mailUsername);
-        if (result.mailPassword) setMailPassword(result.mailPassword);
-        if (result.mailSenderName) setMailSenderName(result.mailSenderName);
-        if (result.mailEnabled !== undefined) setMailEnabled(result.mailEnabled);
       }
-      showToast(lang === 'vi' ? '🎉 THÀNH CÔNG: Đã lưu thông tin PayOS, Ngân Hàng & Cấu hình Email!' : '🎉 Success: Saved!');
+      showToast(lang === 'vi' ? '🎉 THÀNH CÔNG: Đã lưu thông tin PayOS và Ngân hàng!' : '🎉 Success: Saved!');
     } catch (err) {
       showToast(lang === 'vi' ? '❌ Thất bại: Không thể kết nối hệ thống máy chủ!' : '❌ Save failed!');
     } finally {
@@ -162,12 +127,11 @@ export function OrdersPage({ lang, showToast }: OrdersPageProps) {
     }
   };
 
-  const handleTabChange = (tab: 'orders' | 'payos' | 'bank' | 'mail') => {
+  const handleTabChange = (tab: 'orders' | 'payos' | 'bank') => {
     setActiveTab(tab);
     if (tab === 'orders') showToast(lang === 'vi' ? '📋 Đã chuyển sang Danh sách Đơn Hàng' : 'Switched to Orders');
     if (tab === 'payos') showToast(lang === 'vi' ? '⚡ Đã chuyển sang Cấu Hình PayOS Gateway' : 'Switched to PayOS Config');
     if (tab === 'bank') showToast(lang === 'vi' ? '🏦 Đã chuyển sang Cấu Hình Tài Khoản VietQR' : 'Switched to VietQR Bank');
-    if (tab === 'mail') showToast(lang === 'vi' ? '📧 Đã chuyển sang Cấu Hình Gmail Gửi Key' : 'Switched to Gmail Setup');
   };
 
   const sampleQrUrl = `https://img.vietqr.io/image/${bankId}-${accNo}-compact2.png?amount=50000&addInfo=MKDEMO&accountName=${encodeURIComponent(accName)}`;
@@ -204,13 +168,6 @@ export function OrdersPage({ lang, showToast }: OrdersPageProps) {
           🏦 {lang === 'vi' ? 'Tài Khoản VietQR' : 'VietQR Bank Account'}
         </button>
 
-        <button
-          type="button"
-          className={`px-3 sm:px-5 py-2.5 sm:py-3 rounded-[12px] sm:rounded-[14px] font-heading font-bold text-xs sm:text-[13px] text-center justify-center flex items-center cursor-pointer transition-all duration-200 ${activeTab === 'mail' ? 'bg-[#2563EB] text-[#ffffff] border-0 shadow-[0_4px_14px_rgba(37,99,235,0.35)]' : 'border border-[#E5E7EB] bg-[#F8FAFC] text-[#64748B] hover:text-[#2563EB] hover:border-[#2563EB]'}`}
-          onClick={() => handleTabChange('mail')}
-        >
-          📧 {lang === 'vi' ? 'Cấu Hình Gmail Gửi Key' : 'Gmail Auto-Send Key'}
-        </button>
       </div>
 
       {/* PAYOS GATEWAY CONFIG TAB */}
@@ -248,32 +205,6 @@ export function OrdersPage({ lang, showToast }: OrdersPageProps) {
           showToast={showToast}
           sampleQrUrl={sampleQrUrl}
           POPULAR_BANKS={POPULAR_BANKS}
-        />
-      )}
-
-      {/* EMAIL CONFIG TAB (SMTP vs RESEND / BREVO HTTP API) */}
-      {activeTab === 'mail' && (
-        <OrderMailConfig
-          lang={lang}
-          mailEnabled={mailEnabled}
-          setMailEnabled={setMailEnabled}
-          mailProvider={mailProvider}
-          setMailProvider={setMailProvider}
-          mailApiKey={mailApiKey}
-          setMailApiKey={setMailApiKey}
-          mailUsername={mailUsername}
-          setMailUsername={setMailUsername}
-          mailPassword={mailPassword}
-          setMailPassword={setMailPassword}
-          mailSenderName={mailSenderName}
-          setMailSenderName={setMailSenderName}
-          mailHost={mailHost}
-          setMailHost={setMailHost}
-          mailPort={mailPort}
-          setMailPort={setMailPort}
-          isSaving={isSaving}
-          handleSaveConfig={handleSaveConfig}
-          showToast={showToast}
         />
       )}
 
